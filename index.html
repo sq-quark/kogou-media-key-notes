@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>键盘上的播放键按了没反应：Windows 媒体键和播放器失联的四层原因</title>
+<meta name="description" content="系统媒体卡片显示的是谁、播放器有没有拿到媒体会话、键盘键码是否发出、HID 服务是否在跑——四层排查 Windows 媒体键失灵。">
+<style>
+body{margin:0;font-family:-apple-system,"Segoe UI","Microsoft YaHei",sans-serif;line-height:1.85;color:#1f2328;background:#fff}
+main{max-width:760px;margin:0 auto;padding:40px 20px 72px}
+h1{font-size:1.85rem;line-height:1.4;margin:0 0 8px}
+h2{font-size:1.22rem;margin:34px 0 10px;padding-bottom:6px;border-bottom:1px solid #eaecef}
+p{margin:12px 0}
+ul{margin:12px 0 12px 22px}
+li{margin:6px 0}
+.meta{color:#6a737d;font-size:.9rem;margin-bottom:26px}
+figure{margin:26px 0}
+img{max-width:100%;height:auto;border:1px solid #eaecef;border-radius:8px}
+figcaption{color:#6a737d;font-size:.86rem;margin-top:8px}
+a{color:#0a66c2}
+footer{margin-top:44px;padding-top:16px;border-top:1px solid #eaecef;color:#6a737d;font-size:.9rem}
+</style>
+</head>
+<body>
+<main>
+<h1>键盘上的播放键按了没反应：Windows 媒体键和播放器失联的四层原因</h1>
+<div class="meta">kogou · 音乐播放器实用笔记 · 桌面端排查</div>
+
+<p>耳机上的播放键、键盘顶排的 ⏯、甚至锁屏界面弹出来的那一条媒体控制条，本质上都走同一条系统通道：SMTC（System Media Transport Controls，系统媒体传输控制）。播放器没有向系统注册这条通道，或者注册了但会话被别的程序抢走，按键就会「按得动、但不归你管」。这篇按四层往下排查，每层都能自己验证。</p>
+
+<figure>
+<img src="https://sq-kogou.com/assets/help-cards/help-win-install-error.jpg" alt="Windows 客户端安装与运行排查图解">
+<figcaption>装不上或装完打不开，是媒体键失灵之外另一条常见的坑，排查顺序可对照这张图解。</figcaption>
+</figure>
+
+<h2>第一层：谁占着系统媒体会话</h2>
+<p>右下角点开音量附近的媒体小卡片，看它显示的是不是你正在用的播放器。如果显示的是一个已经关掉的网页、或者是某次看视频留下的浏览器会话，那媒体键就会继续发给那个「僵尸会话」。处理办法不是重装播放器，而是把那个会话结束掉：在浏览器里把对应的标签关掉，或在任务管理器里结束残留的后台进程，再重新启动播放器。</p>
+
+<h2>第二层：播放器有没有拿到乐器焦点</h2>
+<p>有些播放器提供一个「抢占系统媒体控制」或「媒体键接管」的开关，默认关闭。关闭时它只在自己窗口获得焦点时响应按键，最小化到托盘之后就完全失聪。反过来，如果多个播放器都打开了这个开关，它们会互相抢，表现就是「按一次播放键，两个软件一起开始播」。</p>
+<p>自查清单：</p>
+<ul>
+<li>系统媒体卡片里显示的来源是否为目标播放器</li>
+<li>是否同时装了多个会注册媒体会话的程序（浏览器、视频客户端、通讯软件的来电控制）</li>
+<li>播放器设置里是否有「媒体键接管 / 全局快捷键」开关，状态与预期是否一致</li>
+</ul>
+
+<h2>第三层：键盘本身的键码有没有传到系统</h2>
+<p>笔记本的 F 区通常有两套功能：音量/播放这类媒体功能，和 F1–F12 的标准功能。切换靠 Fn 组合或 BIOS 里的「Hotkey Mode」。如果只有播放键失效、其他键正常，先按 Fn + 播放键试一次；如果 Fn 组合有效，说明是热键模式被设成了标准功能键，去 BIOS 或厂商的热键驱动里改回来即可。</p>
+<p>外接键盘的情况更简单：部分机械键盘的媒体键是通过厂商驱动软件映射的虚拟键，驱动没启动时按键完全无输出。用一个在线的按键检测页试一下，按下播放键看是否识别到 MediaPlayPause，就能区分是键盘没发出去，还是系统收到了但没人接。</p>
+
+<h2>第四层：系统服务与电源策略</h2>
+<p>Windows 的媒体键依赖人机接口服务（Human Interface Device Service）在运行。这个服务被优化软件、精简版系统镜像关掉之后，媒体键会整体失灵，但键盘打字、鼠标都正常，很容易误判成硬件坏。检查方式是打开服务列表看 HID Service 是否处于运行状态，启动类型是否为自动。</p>
+<p>另外，笔记本在「合盖休眠再唤醒」之后，音频与媒体会话偶尔不会重建，此时播放键需要先手动点一次播放器窗口才能恢复。这不是故障，是会话恢复顺序的问题，重启播放器即可。</p>
+
+<h2>什么时候该怀疑硬件</h2>
+<p>四层都排查过、在线按键检测也识别不到 MediaPlayPause，才轮到怀疑键盘的媒体键本身损坏。这时用另一台设备连同一把键盘测一次，结论就很清楚：换台设备也无效是键盘问题，换台设备正常是本机系统问题。</p>
+<p>各系统版本里这些开关的位置会随版本微调，对照路径整理在帮助中心：<a href="https://sq-kogou.com/help/">酷狗音乐帮助中心</a>。安装环节本身也有坑，遇到装不上再回看<a href="https://sq-kogou.com/help/win-install-error">电脑版安装失败与打不开的排查页</a>。</p>
+
+<footer>
+<p>本文为桌面端音乐播放器使用笔记，示例环境 Windows 11 + 台式机与笔记本各一台；不同版本界面位置会随版本变化，以官方页面为准。</p>
+</footer>
+</main>
+</body>
+</html>
